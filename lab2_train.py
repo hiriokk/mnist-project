@@ -12,7 +12,7 @@ from lab1_data import transform
 from lab1_data import train_dataset
 from lab1_data import test_dataset
 
-batch_size = 64
+batch_size = 128
 
 
 train_loader = torch.utils.data.DataLoader(
@@ -23,7 +23,7 @@ train_loader = torch.utils.data.DataLoader(
 
 
 test_loader = torch.utils.data.DataLoader(
-    train_dataset,           
+    test_dataset,           
     batch_size=batch_size,   
     shuffle=False             
 )
@@ -33,15 +33,17 @@ test_loader = torch.utils.data.DataLoader(
 class SimpleNet(nn.Module):
     def __init__(self):
         super(SimpleNet, self).__init__()
-        self.fc1 = nn.Linear(784, 128)
-        self.fc2 = nn.Linear(128, 64)
-        self.fc3 = nn.Linear(64, 10)
+        self.fc1 = nn.Linear(784, 256)
+        self.fc2 = nn.Linear(256, 128)
+        self.fc3 = nn.Linear(128, 64)
+        self.fc4 = nn.Linear(64, 10)
     
     def forward(self, x):
         x = x.view(-1, 784)
         x = F.relu(self.fc1(x))
         x = F.relu(self.fc2(x))
-        x = self.fc3(x)
+        x = F.relu(self.fc3(x))
+        x = self.fc4(x)
         
         return x
 
@@ -51,11 +53,12 @@ model = SimpleNet()
 criterion = nn.CrossEntropyLoss()
 
 
-optimizer = optim.Adam(model.parameters(), lr=0.0001)
+optimizer = optim.Adam(model.parameters(), lr=0.001)
 
 
-num_epochs = 1
+num_epochs = 10
 
+start_time = time.time()
 
 for epoch in range(num_epochs):
     print(f"Епоха {epoch + 1}/{num_epochs}")
@@ -74,21 +77,31 @@ for epoch in range(num_epochs):
         _, predicted = torch.max(outputs.data, 1)
         total += labels.size(0)
         correct += (predicted == labels).sum().item()
-#Зробити так щоб виводилося на скільки відсотків модель навчилась , та скільки навчання зайняло часу
+        
+    accuracy = 100 * correct / total
+    print(f"Точність після епохи {epoch + 1}: {accuracy:.2f}%")
 
+end_time = time.time()
+total_time = end_time - start_time
 
-#тут треба реалізувати подбіну логіку для тестових даних , за приклад візьміть логіку для навчання (код вище)
 model.eval()
 
+correct = 0
+total = 0
 
 with torch.no_grad():
     for images, labels in test_loader:
         outputs = model(images)
         
         _, predicted = torch.max(outputs.data, 1)
+
         total += labels.size(0)
+        correct += (predicted == labels).sum().item()
+
+accuracy = 100 * correct / total
         
-#Вивести точність моделі на тестових даних у відсотках
+print(f"Точність моделі: {accuracy:.2f}%")
+print(f"Час навчання моделі: {total_time:.3f} секунд")
 
-#Зберегти модель у файл 'mnist_model.pth'
-
+torch.save(model.state_dict(), 'mnist_model.pth')
+print("Модель успішно збережено")
