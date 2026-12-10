@@ -8,12 +8,13 @@ import torchvision.transforms as transforms
 
 import time
 
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
 from lab1_data import transform
 from lab1_data import train_dataset
 from lab1_data import test_dataset
 
-batch_size = 128
-
+batch_size = 256
 
 train_loader = torch.utils.data.DataLoader(
     train_dataset,           
@@ -47,7 +48,7 @@ class SimpleNet(nn.Module):
         
         return x
 
-model = SimpleNet()
+model = SimpleNet().to(device)
 
 
 criterion = nn.CrossEntropyLoss()
@@ -69,6 +70,9 @@ for epoch in range(num_epochs):
     total = 0
     
     for batch_idx, (images, labels) in enumerate(train_loader):
+        images = images.to(device)
+        labels = labels.to(device)
+
         optimizer.zero_grad()
         outputs = model(images)
         loss = criterion(outputs, labels)
@@ -91,6 +95,9 @@ total = 0
 
 with torch.no_grad():
     for images, labels in test_loader:
+        images = images.to(device)
+        labels = labels.to(device)
+
         outputs = model(images)
         
         _, predicted = torch.max(outputs.data, 1)
